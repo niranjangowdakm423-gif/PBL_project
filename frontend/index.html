@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alphawise | Institutional Portfolio Intelligence & Risk Engine</title>
+  <title>Stratton Oakmont | Institutional Portfolio Intelligence & Risk Engine</title>
   <!-- Immediately apply theme to avoid flash or cache mismatch -->
   <script>
     (function() {
@@ -15,8 +15,8 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=3.0.0">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=5.0.0">
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 </head>
@@ -25,9 +25,9 @@
   <!-- Top Header Navigation -->
   <header class="app-header">
     <div class="logo-section">
-      <div class="logo-icon">A</div>
+      <div class="logo-icon">SO</div>
       <div>
-        <div class="app-title">Alphawise <span class="badge-tag">TERMINAL v2.5</span></div>
+        <div class="app-title">Stratton Oakmont <span class="badge-tag">Pro</span></div>
       </div>
       <span class="tagline">Institutional Quantitative Engine & AI Portfolio Intelligence</span>
     </div>
@@ -35,7 +35,7 @@
     <div class="header-right">
       <!-- Theme Switcher Toggle -->
       <button type="button" id="btn-theme-toggle" class="btn-theme-toggle" title="Switch between Bright Mode and Dark Mode">
-        <span id="theme-toggle-icon">🌙</span>
+        <span id="theme-toggle-icon">◐</span>
         <span id="theme-toggle-text">Dark Mode</span>
       </button>
 
@@ -51,6 +51,23 @@
       </div>
     </div>
   </header>
+
+  <section class="hero">
+    <div>
+      <h1>Know exactly what your money is <em>doing.</em></h1>
+      <p>Optimize allocations, replay history's worst crashes on your holdings, and get straight answers from an AI analyst.</p>
+      <div class="hero-actions">
+        <a class="hero-btn solid" href="#sidebar-panel">Build my portfolio</a>
+        <button type="button" class="hero-btn" onclick="document.getElementById('btn-open-copilot').click()">Ask the Copilot</button>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-card a"><small>Max Sharpe portfolio</small><b>1.42</b>
+        <svg viewBox="0 0 200 80" fill="none"><path d="M0 70 C30 60 40 66 60 48 S100 52 120 30 S170 24 200 6" stroke="#6C7BFF" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <div class="hero-card b"><small>Volatility cut</small><b>-3.4%</b></div>
+      <div class="hero-card c"><small>Health score</small><b>86</b></div>
+    </div>
+  </section>
 
   <!-- Main Container -->
   <main class="main-container">
@@ -543,10 +560,12 @@
     </section>
   </main>
 
+  <footer class="site-foot">Stratton Oakmont is an analytical tool, not financial advice. Figures use historical data and carry no guarantee of future results.</footer>
+
   <!-- Floating AI Copilot Widget -->
   <div class="copilot-widget" id="copilot-widget">
     <!-- Floating Launcher Trigger Button -->
-    <button type="button" class="copilot-launcher-btn" id="btn-open-copilot" aria-label="Open Alphawise Copilot">
+    <button type="button" class="copilot-launcher-btn" id="btn-open-copilot" aria-label="Open Stratton Oakmont Copilot">
       <div class="launcher-pulse"></div>
       <span class="launcher-icon">🤖</span>
       <span class="launcher-label">Ask Copilot</span>
@@ -558,7 +577,7 @@
         <div class="copilot-header-info">
           <div class="copilot-avatar">⚡</div>
           <div>
-            <div class="copilot-title">Alphawise AI Copilot</div>
+            <div class="copilot-title">Stratton Oakmont AI Copilot</div>
             <div class="copilot-subtitle">Groq Llama 3.3 70B • Portfolio & Market Analyst</div>
           </div>
         </div>
@@ -586,7 +605,7 @@
       <div class="copilot-messages" id="copilot-messages">
         <div class="chat-msg bot">
           <div class="msg-bubble">
-            <p>👋 <strong>Welcome to Alphawise Copilot!</strong></p>
+            <p>👋 <strong>Welcome to Stratton Oakmont Copilot!</strong></p>
             <p style="margin-top: 6px;">I have real-time mathematical awareness of your portfolio holdings. Ask me anything:</p>
             <ul style="margin-top: 6px; padding-left: 18px; line-height: 1.5;">
               <li><em>"Why should I trim my top stock?"</em></li>
