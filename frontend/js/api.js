@@ -1,5 +1,5 @@
 /**
- * Alphawise Backend API Client
+ * Stratton Oakmont Backend API Client
  */
 
 // Default to local backend or production Render URL

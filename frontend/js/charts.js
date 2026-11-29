@@ -1,7 +1,10 @@
 /**
- * Alphawise Chart.js & Visualization Engine
+ * Stratton Oakmont Chart.js & Visualization Engine
  * Theme-aware rendering for Institutional Bright Mode and Dark Mode.
  */
+
+const pc = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pa = (n, a) => `rgba(${pc(n)}, ${a})`;
 
 let frontierChartInstance = null;
 let volatilityChartInstance = null;
@@ -10,16 +13,16 @@ let rollingVolChartInstance = null;
 function getThemeConfig() {
   return {
     isDark: true,
-    textColor: '#A0AAA1',
-    tickColor: '#68746B',
-    gridColor: 'rgba(39, 52, 42, 0.4)',
-    tooltipBg: '#151C17',
-    tooltipTitle: '#F1F4ED',
-    tooltipBody: '#A0AAA1',
-    tooltipBorder: '#27342A',
-    frontierLine: '#C7F36B',
-    frontierFill: 'rgba(199, 243, 107, 0.08)',
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
+    textColor: pc('--text2'),
+    tickColor: pc('--muted'),
+    gridColor: pc('--grid'),
+    tooltipBg: pc('--tipbg'),
+    tooltipTitle: '#fff',
+    tooltipBody: '#D5DAF0',
+    tooltipBorder: pc('--line'),
+    frontierLine: pc('--info'),
+    frontierFill: pa('--info-rgb', 0.08),
+    fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
   };
 }
 
@@ -61,11 +64,11 @@ function getStarPointStyle(isDark) {
     ctx.closePath();
 
     // Solid filled star in acid green with dark crisp outline
-    ctx.fillStyle = '#C7F36B';
+    ctx.fillStyle = pc('--primary');
     ctx.fill();
 
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#080B0A';
+    ctx.strokeStyle = pc('--bg-base');
     ctx.stroke();
 
     return canvas;
@@ -121,8 +124,8 @@ export class ChartManager {
           y: +(maxSharpePort.expected_return * 100).toFixed(2),
           sharpe: maxSharpePort.sharpe_ratio
         }],
-        backgroundColor: '#C7F36B',
-        borderColor: '#080B0A',
+        backgroundColor: pc('--primary'),
+        borderColor: pc('--bg-base'),
         borderWidth: 2,
         pointRadius: 9,
         pointHoverRadius: 12,
@@ -137,8 +140,8 @@ export class ChartManager {
           y: +(minVolPort.expected_return * 100).toFixed(2),
           sharpe: minVolPort.sharpe_ratio
         }],
-        backgroundColor: '#62B6F5',
-        borderColor: '#080B0A',
+        backgroundColor: pc('--info'),
+        borderColor: pc('--bg-base'),
         borderWidth: 2,
         pointRadius: 8,
         pointHoverRadius: 11,
@@ -153,8 +156,8 @@ export class ChartManager {
           y: +(currentPort.expected_return * 100).toFixed(2),
           sharpe: currentPort.sharpe_ratio
         }],
-        backgroundColor: '#FF647C',
-        borderColor: '#080B0A',
+        backgroundColor: pc('--neg'),
+        borderColor: pc('--bg-base'),
         borderWidth: 2,
         pointRadius: 8,
         pointHoverRadius: 11,
@@ -165,8 +168,8 @@ export class ChartManager {
       {
         label: 'Individual Assets',
         data: assetPoints,
-        backgroundColor: '#68746B',
-        borderColor: '#27342A',
+        backgroundColor: pc('--muted'),
+        borderColor: pc('--line'),
         borderWidth: 1.5,
         pointRadius: 5,
         pointHoverRadius: 8,
@@ -275,19 +278,19 @@ export class ChartManager {
 
           if (rowTicker === colTicker) {
             // Identity diagonal
-            td.style.backgroundColor = 'rgba(199, 243, 107, 0.15)';
-            td.style.color = '#C7F36B';
+            td.style.backgroundColor = pa('--primary-rgb', 0.2);
+            td.style.color = pc('--primary');
             td.style.fontWeight = '700';
           } else if (val > 0) {
             // Positive correlation (coral/rose): higher = less diversification
             const intensity = Math.min(1, Math.max(0, val));
-            td.style.backgroundColor = `rgba(255, 100, 124, ${0.08 + intensity * 0.42})`;
-            td.style.color = intensity > 0.4 ? '#FF8FA3' : '#F1F4ED';
+            td.style.backgroundColor = `rgba(${pc('--neg-rgb')}, ${0.08 + intensity * 0.42})`;
+            td.style.color = intensity > 0.4 ? pc('--neg') : pc('--text');
           } else {
             // Negative correlation (green): strong diversification shelter
             const intensity = Math.min(1, Math.max(0, Math.abs(val)));
-            td.style.backgroundColor = `rgba(155, 234, 69, ${0.08 + intensity * 0.42})`;
-            td.style.color = '#9BEA45';
+            td.style.backgroundColor = `rgba(${pc('--pos-rgb')}, ${0.08 + intensity * 0.42})`;
+            td.style.color = pc('--pos');
           }
           td.title = `${rowTicker} vs ${colTicker}: r = ${(+val).toFixed(3)}`;
         }
@@ -317,15 +320,15 @@ export class ChartManager {
     ];
 
     const backgroundColors = [
-      ...tickers.map(() => 'rgba(98, 182, 245, 0.35)'),
-      'rgba(255, 100, 124, 0.65)',
-      'rgba(199, 243, 107, 0.85)'
+      ...tickers.map(() => pa('--info-rgb', 0.35)),
+      pa('--neg-rgb', 0.7),
+      pa('--primary-rgb', 0.9)
     ];
 
     const borderColors = [
-      ...tickers.map(() => '#62B6F5'),
-      '#FF647C',
-      '#C7F36B'
+      ...tickers.map(() => pc('--info')),
+      pc('--neg'),
+      pc('--primary')
     ];
 
     volatilityChartInstance = new Chart(canvas, {
@@ -393,7 +396,7 @@ export class ChartManager {
       {
         label: 'Current Portfolio Vol',
         data: rollingMetrics.current_portfolio_vol.map(v => v !== null ? +(v * 100).toFixed(2) : null),
-        borderColor: '#FF647C',
+        borderColor: pc('--neg'),
         borderWidth: 2,
         tension: 0.25,
         pointRadius: 0
@@ -401,7 +404,7 @@ export class ChartManager {
       {
         label: 'Max Sharpe Portfolio Vol',
         data: rollingMetrics.max_sharpe_vol.map(v => v !== null ? +(v * 100).toFixed(2) : null),
-        borderColor: '#C7F36B',
+        borderColor: pc('--primary'),
         borderWidth: 2,
         tension: 0.25,
         pointRadius: 0
