@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+import os
+from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 import logging
 
 from app.core.config import settings
@@ -60,11 +63,15 @@ async def alphawise_exception_handler(request: Request, exc: AlphawiseException)
 # Include API v1 router
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
-@app.get("/")
-def root():
-    return {
-        "service": settings.PROJECT_NAME,
-        "version": "2.0.0",
-        "docs": "/docs",
-        "status": "online"
-    }
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+if os.getenv("SERVE_FRONTEND", "").lower() in ("1", "true", "yes") and FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+else:
+    @app.get("/")
+    def root():
+        return {
+            "service": settings.PROJECT_NAME,
+            "version": "2.0.0",
+            "docs": "/docs",
+            "status": "online"
+        }

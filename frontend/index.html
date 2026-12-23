@@ -16,11 +16,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=5.0.0">
+  <link rel="stylesheet" href="css/styles.css?v=6.0.0">
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <!-- Lenis Smooth Scroll CDN -->
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
 </head>
 <body>
+  <!-- Scroll Progress Hairline -->
+  <div class="scroll-progress-bar" id="scroll-progress-bar" aria-hidden="true"></div>
+
+  <!-- Ambient Luxury Aurora Backdrop -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
 
   <!-- Top Header Navigation -->
   <header class="app-header">
@@ -53,19 +64,37 @@
   </header>
 
   <section class="hero">
-    <div>
+    <div class="hero-copy">
+      <div class="hero-eyebrow">
+        <span class="eyebrow-dot"></span>
+        <span>Ledoit-Wolf &bull; CVXPY Convex QP &bull; Groq AI Analyst</span>
+      </div>
       <h1>Know exactly what your money is <em>doing.</em></h1>
-      <p>Optimize allocations, replay history's worst crashes on your holdings, and get straight answers from an AI analyst.</p>
+      <p>Optimize allocations, replay history's worst crashes on your holdings, and get straight answers from an AI analyst with live awareness of every metric.</p>
       <div class="hero-actions">
-        <a class="hero-btn solid" href="#sidebar-panel">Build my portfolio</a>
-        <button type="button" class="hero-btn" onclick="document.getElementById('btn-open-copilot').click()">Ask the Copilot</button>
+        <a class="hero-btn solid" href="#sidebar-panel">Build my portfolio <span class="btn-arrow">&rarr;</span></a>
+        <button type="button" class="hero-btn glass" onclick="document.getElementById('btn-open-copilot').click()">Ask the Copilot</button>
       </div>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <div class="hero-card a"><small>Max Sharpe portfolio</small><b>1.42</b>
-        <svg viewBox="0 0 200 80" fill="none"><path d="M0 70 C30 60 40 66 60 48 S100 52 120 30 S170 24 200 6" stroke="#6C7BFF" stroke-width="3" stroke-linecap="round"/></svg></div>
-      <div class="hero-card b"><small>Volatility cut</small><b>-3.4%</b></div>
-      <div class="hero-card c"><small>Health score</small><b>86</b></div>
+      <div class="hero-card a" data-parallax="-0.08"><small>Max Sharpe portfolio</small><b id="hero-sharpe-val">1.42</b>
+        <svg class="hero-sparkline" viewBox="0 0 200 80" fill="none">
+          <defs>
+            <linearGradient id="sparkGrad" x1="0" y1="0" x2="200" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6C7BFF"/>
+              <stop offset="55%" stop-color="#A596FF"/>
+              <stop offset="100%" stop-color="#38E0A6"/>
+            </linearGradient>
+            <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="80" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6C7BFF" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#6C7BFF" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0 70 C30 60 40 66 60 48 S100 52 120 30 S170 24 200 6 L200 80 L0 80 Z" fill="url(#sparkFill)"/>
+          <path class="spark-path" d="M0 70 C30 60 40 66 60 48 S100 52 120 30 S170 24 200 6" stroke="url(#sparkGrad)" stroke-width="3.2" stroke-linecap="round"/>
+        </svg></div>
+      <div class="hero-card b" data-parallax="0.12"><small>Volatility cut</small><b id="hero-vol-val">-3.4%</b></div>
+      <div class="hero-card c" data-parallax="-0.14"><small>Health score</small><b id="hero-health-val">86</b></div>
     </div>
   </section>
 
@@ -132,7 +161,7 @@
           </div>
 
           <!-- Asset Allocations Table -->
-          <div class="table-wrapper">
+          <div class="table-wrapper" data-lenis-prevent>
             <table class="asset-table">
               <thead>
                 <tr>
@@ -578,7 +607,7 @@
           <div class="copilot-avatar">⚡</div>
           <div>
             <div class="copilot-title">Stratton Oakmont AI Copilot</div>
-            <div class="copilot-subtitle">Groq Llama 3.3 70B • Portfolio & Market Analyst</div>
+            <div class="copilot-subtitle">Groq LPU &bull; Live Portfolio &amp; Market Analyst</div>
           </div>
         </div>
         <div class="copilot-header-actions">
@@ -602,7 +631,7 @@
       </div>
 
       <!-- Chat Messages Container -->
-      <div class="copilot-messages" id="copilot-messages">
+      <div class="copilot-messages" id="copilot-messages" data-lenis-prevent>
         <div class="chat-msg bot">
           <div class="msg-bubble">
             <p>👋 <strong>Welcome to Stratton Oakmont Copilot!</strong></p>
@@ -634,6 +663,6 @@
   </div>
 
   <!-- App Entrypoint Script -->
-  <script type="module" src="js/app.js?v=2.5.5"></script>
+  <script type="module" src="js/app.js?v=6.0.0"></script>
 </body>
 </html>

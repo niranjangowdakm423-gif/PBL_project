@@ -6,8 +6,11 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 .env
+*.env
+!.env.example
 
 # Pytest
 .pytest_cache/

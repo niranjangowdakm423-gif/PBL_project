@@ -1,5 +1,5 @@
-import { ApiClient } from './api.js?v=2.5.5';
-import { ChartManager } from './charts.js?v=2.5.5';
+import { ApiClient } from './api.js?v=6.0.0';
+import { ChartManager } from './charts.js?v=6.0.0';
 
 // Predefined portfolio templates for hackathon showcase
 const PRESETS = {
@@ -74,8 +74,10 @@ const WHATIF_CATALOG = {
 };
 
 let currentPortfolioData = null;
+let lastOptimizedSignature = null;
 let activeStressScenarioId = null;
 let activeWhatIfKey = 'gld';
+let lenisInstance = null;
 
 // Initialize DOM
 document.addEventListener('DOMContentLoaded', () => {
@@ -84,7 +86,124 @@ document.addEventListener('DOMContentLoaded', () => {
   loadPreset('tech');
   checkBackendHealth();
   updateWhatIfCard('gld');
+  updateCopilotContextBadge();
+  setupLenisAndMotion();
 });
+
+function setupLenisAndMotion() {
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const header = document.querySelector('.app-header');
+  const progressBar = document.getElementById('scroll-progress-bar');
+  const parallaxCards = Array.from(document.querySelectorAll('.hero-card[data-parallax]'));
+
+  const handleScrollEffects = (scrollY, limit) => {
+    if (header) {
+      header.classList.toggle('scrolled', scrollY > 18);
+    }
+    if (progressBar && limit > 0) {
+      const pct = Math.min(100, Math.max(0, (scrollY / limit) * 100));
+      progressBar.style.width = `${pct.toFixed(2)}%`;
+    }
+    if (!prefersReduced && parallaxCards.length > 0 && scrollY < 900) {
+      parallaxCards.forEach(card => {
+        const speed = parseFloat(card.getAttribute('data-parallax')) || 0;
+        const offset = scrollY * speed;
+        const baseRot = card.classList.contains('b') ? -4 : card.classList.contains('c') ? 3.5 : 0;
+        card.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0) rotate(${baseRot}deg)`;
+      });
+    }
+  };
+
+  if (!prefersReduced && typeof window.Lenis === 'function') {
+    lenisInstance = new window.Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.5,
+    });
+
+    lenisInstance.on('scroll', ({ scroll, limit }) => {
+      handleScrollEffects(scroll, limit);
+    });
+
+    function raf(time) {
+      lenisInstance.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+  } else {
+    window.addEventListener('scroll', () => {
+      const limit = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      handleScrollEffects(window.scrollY, limit);
+    }, { passive: true });
+  }
+
+  // Smooth Lenis scrolling for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', (e) => {
+      const targetId = link.getAttribute('href');
+      if (!targetId || targetId === '#') return;
+      const target = document.querySelector(targetId);
+      if (!target) return;
+      e.preventDefault();
+      if (lenisInstance) {
+        lenisInstance.scrollTo(target, { offset: -92, duration: 1.2 });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  // Scroll-reveal entrances
+  const revealTargets = document.querySelectorAll('.sidebar .card, .metric-card, .ai-hub-card, .charts-container, .rebalance-section .card');
+  if (!prefersReduced && 'IntersectionObserver' in window) {
+    revealTargets.forEach((el, idx) => {
+      el.classList.add('reveal');
+      el.style.transitionDelay = `${Math.min(idx % 4, 3) * 60}ms`;
+    });
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+    revealTargets.forEach(el => observer.observe(el));
+  }
+
+  // Cursor-tracking spotlight on cards & metric bento blocks
+  if (!prefersReduced) {
+    document.querySelectorAll('.card, .metric-card').forEach(el => {
+      el.addEventListener('pointermove', (e) => {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      }, { passive: true });
+    });
+  }
+}
+
+function animateNumber(el, targetValue, formatter, duration = 650) {
+  if (!el || !Number.isFinite(targetValue)) return;
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) {
+    el.textContent = formatter(targetValue);
+    return;
+  }
+  const start = performance.now();
+  const from = 0;
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = formatter(from + (targetValue - from) * eased);
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
 
 function setupTheme() {
   let savedTheme = 'dark';
@@ -397,6 +516,7 @@ function updateWeightTotal() {
       statusBadge.className = 'status-tag pending';
     }
   }
+  updateCopilotContextBadge();
 }
 
 function applyWeightsToInputs(weightsMap) {
@@ -452,8 +572,17 @@ async function executeOptimization() {
 
     const data = await ApiClient.optimizePortfolio(payload);
     currentPortfolioData = data;
+    lastOptimizedSignature = getDraftSignature();
     renderResults(data);
     updateCopilotContextBadge();
+
+    // Smoothly glide results into view on mobile/smaller screens
+    if (lenisInstance && window.scrollY < 160) {
+      const resultsEl = document.getElementById('results-section');
+      if (resultsEl) {
+        lenisInstance.scrollTo(resultsEl, { offset: -95, duration: 1.0 });
+      }
+    }
 
   } catch (err) {
     errorAlert.textContent = err.message || 'An error occurred during optimization.';
@@ -472,30 +601,38 @@ function renderResults(data) {
   const minVol = data.min_volatility_portfolio;
   const risk = data.risk_metrics;
 
-  // 1. Metric Cards
+  // 1. Metric Cards (with smooth count-up + Hero trio sync)
   document.getElementById('card-curr-sharpe').textContent = curr.sharpe_ratio.toFixed(2);
-  document.getElementById('card-opt-sharpe').textContent = opt.sharpe_ratio.toFixed(2);
+  animateNumber(document.getElementById('card-opt-sharpe'), opt.sharpe_ratio, v => v.toFixed(2));
   
   const sharpeDelta = opt.sharpe_ratio - curr.sharpe_ratio;
   const sharpeBadge = document.getElementById('badge-sharpe-delta');
   sharpeBadge.textContent = `${sharpeDelta >= 0 ? '+' : ''}${sharpeDelta.toFixed(2)} Δ`;
   sharpeBadge.className = `delta-badge ${sharpeDelta >= 0 ? 'positive' : 'negative'}`;
 
-  document.getElementById('card-opt-vol').textContent = `${(opt.volatility * 100).toFixed(1)}%`;
+  animateNumber(document.getElementById('card-opt-vol'), opt.volatility * 100, v => `${v.toFixed(1)}%`);
   const volDelta = (opt.volatility - curr.volatility) * 100;
   const volBadge = document.getElementById('badge-vol-delta');
   volBadge.textContent = `${volDelta <= 0 ? '' : '+'}${volDelta.toFixed(1)}% vs current`;
   volBadge.className = `delta-badge ${volDelta <= 0 ? 'positive' : 'negative'}`;
 
-  document.getElementById('card-opt-return').textContent = `${(opt.expected_return * 100).toFixed(1)}%`;
+  animateNumber(document.getElementById('card-opt-return'), opt.expected_return * 100, v => `${v.toFixed(1)}%`);
   const retDelta = (opt.expected_return - curr.expected_return) * 100;
   const retBadge = document.getElementById('badge-return-delta');
   retBadge.textContent = `${retDelta >= 0 ? '+' : ''}${retDelta.toFixed(1)}% vs current`;
   retBadge.className = `delta-badge ${retDelta >= 0 ? 'positive' : 'negative'}`;
 
   // Spectral Effective Number of Bets
-  document.getElementById('card-effective-bets').textContent = risk.effective_bets.toFixed(2);
+  animateNumber(document.getElementById('card-effective-bets'), risk.effective_bets, v => v.toFixed(2));
   document.getElementById('card-bets-total').textContent = `out of ${data.metadata.tickers.length} assets`;
+
+  // Sync live Hero preview cards to actual portfolio
+  const heroSharpe = document.getElementById('hero-sharpe-val');
+  const heroVol = document.getElementById('hero-vol-val');
+  const heroHealth = document.getElementById('hero-health-val');
+  if (heroSharpe) heroSharpe.textContent = opt.sharpe_ratio.toFixed(2);
+  if (heroVol) heroVol.textContent = `${volDelta <= 0 ? '' : '+'}${volDelta.toFixed(1)}%`;
+  if (heroHealth && data.health_score) heroHealth.textContent = String(data.health_score.score);
 
   // 2. Render AI CIO Intelligence & Health Score
   if (data.health_score) {
@@ -816,29 +953,109 @@ function setupCopilotEvents() {
   });
 }
 
+function getSidebarPortfolioDraft() {
+  const rows = document.querySelectorAll('#asset-tbody tr');
+  const tickers = [];
+  const enteredHoldings = {};
+  let totalPct = 0;
+
+  rows.forEach(row => {
+    const tickerEl = row.querySelector('.ticker-name');
+    const weightEl = row.querySelector('.weight-input');
+    if (!tickerEl || !weightEl) return;
+    const ticker = tickerEl.textContent.trim().toUpperCase();
+    const valPct = parseFloat(weightEl.value) || 0;
+    if (ticker) {
+      tickers.push(ticker);
+      enteredHoldings[ticker] = Number((valPct / 100.0).toFixed(6));
+      totalPct += valPct;
+    }
+  });
+
+  const lookbackEl = document.getElementById('input-lookback');
+  const rfEl = document.getElementById('input-rf');
+  const maxWEl = document.getElementById('input-max-weight');
+
+  return {
+    tickers,
+    entered_holdings: enteredHoldings,
+    total_entered_weight_pct: Number(totalPct.toFixed(2)),
+    lookback_years: parseInt(lookbackEl ? lookbackEl.value : '3', 10) || 3,
+    risk_free_rate: (parseFloat(rfEl ? rfEl.value : '4.5') || 4.5) / 100.0,
+    max_asset_weight: (parseFloat(maxWEl ? maxWEl.value : '100') || 100.0) / 100.0
+  };
+}
+
+function getDraftSignature() {
+  const d = getSidebarPortfolioDraft();
+  return JSON.stringify({
+    h: d.entered_holdings,
+    l: d.lookback_years,
+    r: d.risk_free_rate,
+    m: d.max_asset_weight
+  });
+}
+
 function updateCopilotContextBadge() {
   const badge = document.getElementById('copilot-context-label');
   if (!badge) return;
-  if (currentPortfolioData && currentPortfolioData.metadata && currentPortfolioData.metadata.tickers) {
+  const draft = getSidebarPortfolioDraft();
+  const modified = lastOptimizedSignature !== null && getDraftSignature() !== lastOptimizedSignature;
+
+  if (currentPortfolioData && currentPortfolioData.metadata && currentPortfolioData.metadata.tickers && !modified) {
     const tickers = currentPortfolioData.metadata.tickers;
-    const count = tickers.length;
-    badge.textContent = `Portfolio Active: ${count} assets (${tickers.slice(0, 3).join(', ')}${count > 3 ? '...' : ''})`;
+    const sharpe = currentPortfolioData.current_portfolio?.sharpe_ratio;
+    const optSharpe = currentPortfolioData.max_sharpe_portfolio?.sharpe_ratio;
+    const sharpeText = (typeof sharpe === 'number' && typeof optSharpe === 'number')
+      ? ` • Sharpe ${sharpe.toFixed(2)} → ${optSharpe.toFixed(2)}`
+      : '';
+    badge.textContent = `Live Metrics Synced: ${tickers.length} assets (${tickers.slice(0, 3).join(', ')}${tickers.length > 3 ? '…' : ''})${sharpeText}`;
+  } else if (draft.tickers.length > 0) {
+    badge.textContent = `Holdings Synced: ${draft.tickers.length} assets (${draft.tickers.slice(0, 4).join(', ')}${draft.tickers.length > 4 ? '…' : ''}) • Auto-quant ready`;
   } else {
-    badge.textContent = 'Ready: Ask about your holdings or any stock ticker';
+    badge.textContent = 'Ready: Add holdings or ask about any stock ticker';
   }
 }
 
 function getActivePortfolioContext() {
-  if (!currentPortfolioData) return null;
+  const draft = getSidebarPortfolioDraft();
+  const hasOptimized = Boolean(currentPortfolioData);
+  const holdingsModified = hasOptimized && lastOptimizedSignature !== null && getDraftSignature() !== lastOptimizedSignature;
+
+  // Even before clicking Optimize (or if holdings were edited), always pass the user's live sidebar inputs
+  if (!hasOptimized || holdingsModified) {
+    if (draft.tickers.length === 0) return null;
+    return {
+      is_optimized: false,
+      holdings_modified: holdingsModified,
+      tickers: draft.tickers,
+      entered_holdings: draft.entered_holdings,
+      curr_weights: draft.entered_holdings,
+      total_entered_weight_pct: draft.total_entered_weight_pct,
+      lookback_years: draft.lookback_years,
+      risk_free_rate: draft.risk_free_rate,
+      max_asset_weight: draft.max_asset_weight
+    };
+  }
+
   const meta = currentPortfolioData.metadata || {};
   const curr = currentPortfolioData.current_portfolio || {};
   const opt = currentPortfolioData.max_sharpe_portfolio || {};
+  const minVol = currentPortfolioData.min_volatility_portfolio || {};
   const risk = currentPortfolioData.risk_metrics || {};
   const health = currentPortfolioData.health_score || {};
   const rebalance = currentPortfolioData.rebalance_actions || [];
+  const stresses = currentPortfolioData.stress_tests || [];
 
   return {
-    tickers: meta.tickers || [],
+    is_optimized: true,
+    holdings_modified: false,
+    entered_holdings: draft.entered_holdings,
+    lookback_years: draft.lookback_years,
+    risk_free_rate: meta.risk_free_rate ?? draft.risk_free_rate,
+    max_asset_weight: draft.max_asset_weight,
+    metadata: meta,
+    tickers: meta.tickers || draft.tickers,
     curr_weights: curr.weights || {},
     opt_weights: opt.weights || {},
     curr_ret: curr.expected_return || 0,
@@ -847,20 +1064,69 @@ function getActivePortfolioContext() {
     opt_ret: opt.expected_return || 0,
     opt_vol: opt.volatility || 0,
     opt_sharpe: opt.sharpe_ratio || 0,
+    current_portfolio: curr,
+    max_sharpe_portfolio: opt,
+    min_volatility_portfolio: minVol,
+    risk_parity_portfolio: currentPortfolioData.risk_parity_portfolio || null,
+    hrp_portfolio: currentPortfolioData.hrp_portfolio || null,
     effective_bets: risk.effective_bets || 0,
+    risk_metrics: {
+      effective_bets: risk.effective_bets,
+      annualized_returns: risk.annualized_returns,
+      annualized_volatilities: risk.annualized_volatilities,
+      correlation_matrix: risk.correlation_matrix,
+      var_95: risk.var_95 ?? null,
+      var_99: risk.var_99 ?? null,
+      cvar_95: risk.cvar_95 ?? null,
+      cvar_99: risk.cvar_99 ?? null,
+      max_drawdown: risk.max_drawdown ?? null,
+      sortino_ratio: risk.sortino_ratio ?? null,
+      shrinkage_intensity: risk.shrinkage_intensity ?? null,
+      return_estimator: risk.return_estimator ?? null
+    },
     health_score: health,
-    rebalance_actions: rebalance.slice(0, 6),
-    var_95: risk.var_95 || null,
-    max_drawdown: risk.max_drawdown || null
+    rebalance_actions: rebalance,
+    stress_tests: stresses,
+    var_95: risk.var_95 ?? null,
+    cvar_95: risk.cvar_95 ?? null,
+    max_drawdown: risk.max_drawdown ?? null
   };
 }
 
 function formatMarkdown(text) {
   if (!text) return '';
-  let html = text
+  let escaped = text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+
+  // Convert Markdown pipe tables to clean styled HTML tables before line-break conversion
+  const lines = escaped.split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (
+      lines[i].trim().startsWith('|') &&
+      i + 1 < lines.length &&
+      /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])
+    ) {
+      const parseRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      const headers = parseRow(lines[i]);
+      i += 2;
+      const bodyRows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        bodyRows.push(parseRow(lines[i]));
+        i++;
+      }
+      const thead = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+      const tbody = `<tbody>${bodyRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      out.push(`<div class="md-table-wrap"><table class="md-table">${thead}${tbody}</table></div>`);
+      continue;
+    }
+    out.push(lines[i]);
+    i++;
+  }
+  let html = out.join('\n');
 
   // Bold
   html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
@@ -869,8 +1135,8 @@ function formatMarkdown(text) {
   // Inline code
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   // Headers
-  html = html.replace(/^### (.*$)/gim, '<h4 style="margin: 6px 0 2px; color: var(--accent-blue); font-size: 0.88rem;">$1</h4>');
-  html = html.replace(/^## (.*$)/gim, '<h3 style="margin: 8px 0 4px; color: var(--accent-blue); font-size: 0.95rem;">$1</h3>');
+  html = html.replace(/^### (.*$)/gim, '<h4 style="margin: 8px 0 3px; color: var(--accent-blue); font-size: 0.88rem;">$1</h4>');
+  html = html.replace(/^## (.*$)/gim, '<h3 style="margin: 10px 0 4px; color: var(--accent-blue); font-size: 0.95rem;">$1</h3>');
   // Bullet lists
   html = html.replace(/^\s*[-•]\s+(.*$)/gim, '<li style="margin-left: 14px; list-style-type: disc;">$1</li>');
   html = html.replace(/(<li.*<\/li>)/gms, '<ul style="padding-left: 6px; margin: 4px 0;">$1</ul>');
