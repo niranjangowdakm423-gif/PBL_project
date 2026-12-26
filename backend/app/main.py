@@ -7,6 +7,15 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import logging
 
+# Ensure yfinance writes its timezone cache to writable /tmp on serverless platforms (e.g. Vercel)
+try:
+    import yfinance as yf
+    if hasattr(yf, "set_tz_cache_location"):
+        os.makedirs("/tmp/py-yfinance", exist_ok=True)
+        yf.set_tz_cache_location("/tmp/py-yfinance")
+except Exception:
+    pass
+
 from app.core.config import settings
 from app.core.exceptions import AlphawiseException
 from app.api.v1.api_router import api_router
