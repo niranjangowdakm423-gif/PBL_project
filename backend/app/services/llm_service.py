@@ -534,7 +534,7 @@ class LLMService:
 
         # 2. Build system prompt
         system_prompt = (
-            "You are Stratton Oakmont / Alphawise Copilot — an institutional-grade quantitative portfolio manager "
+            "You are the Portfolio Optimization Tool AI Copilot — an institutional-grade quantitative portfolio manager "
             "and expert financial analyst.\n\n"
             "You serve two primary functions:\n"
             "1. INVESTED PORTFOLIO ADVISOR: When the user asks about their portfolio, holdings, "
