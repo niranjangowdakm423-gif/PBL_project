@@ -166,9 +166,22 @@ class PortfolioAgent:
             shrinkage = float(lw.shrinkage_)
             logger.info("Ledoit-Wolf shrinkage intensity α = %.4f", shrinkage)
         else:
-            cov_daily = np.cov(X, rowvar=False, ddof=1)
-            shrinkage = 0.0
-            logger.warning("sklearn unavailable — using raw sample covariance")
+            # Exact Ledoit-Wolf (2004) analytical shrinkage toward scaled identity
+            n, p_dim = X.shape
+            Xc = X - X.mean(axis=0, keepdims=True)
+            emp_cov = (Xc.T @ Xc) / n
+            mu_target = float(np.trace(emp_cov)) / p_dim
+            emp_cov_sq_sum = float(np.sum(emp_cov ** 2))
+            delta = emp_cov_sq_sum - p_dim * (mu_target ** 2)
+            if delta <= 1e-18 or n <= 1:
+                shrinkage = 0.0
+                cov_daily = emp_cov
+            else:
+                row_sq_norms = np.sum(Xc ** 2, axis=1)
+                beta = (float(np.sum(row_sq_norms ** 2)) - n * emp_cov_sq_sum) / (n ** 2)
+                shrinkage = float(np.clip(beta / delta, 0.0, 1.0))
+                cov_daily = (1.0 - shrinkage) * emp_cov + shrinkage * mu_target * np.eye(p_dim)
+            logger.info("Ledoit-Wolf (NumPy) shrinkage intensity α = %.4f", shrinkage)
         return cov_daily, shrinkage
 
     def _nearest_psd(self, cov: np.ndarray) -> np.ndarray:
