@@ -92,5 +92,18 @@ export class ApiClient {
 
     return await res.json();
   }
+
+  static async getTickerInfo(symbol) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/ticker-info?symbol=${encodeURIComponent(symbol)}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
+    }
+  }
 }
 

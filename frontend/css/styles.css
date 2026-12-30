@@ -1863,3 +1863,25 @@ html[data-theme="terminal"] .copilot-launcher-btn {
   }
   .tab-pane { display: block !important; }
 }
+
+/* Company name label shown beside ticker badge in holdings list */
+.ticker-cell-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.ticker-company-name {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.ticker-company-name.is-unknown {
+  color: var(--accent-rose, #e11d48);
+}

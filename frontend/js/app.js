@@ -1,4 +1,4 @@
-import { ApiClient } from './api.js?v=6.0.0';
+import { ApiClient } from './api.js?v=6.1.0';
 import { ChartManager } from './charts.js?v=6.0.0';
 
 // Predefined portfolio templates for hackathon showcase
@@ -440,15 +440,54 @@ function loadPreset(presetKey) {
   updateWeightTotal();
 }
 
+// Pre-seeded company names for instant display (unknown tickers are looked up live)
+const TICKER_NAME_CACHE = {
+  AAPL: 'Apple Inc.',
+  MSFT: 'Microsoft Corp.',
+  GOOGL: 'Alphabet Inc.',
+  GOOG: 'Alphabet Inc.',
+  AMZN: 'Amazon.com Inc.',
+  NVDA: 'NVIDIA Corp.',
+  META: 'Meta Platforms',
+  TSLA: 'Tesla Inc.',
+  SPY: 'SPDR S&P 500 ETF',
+  QQQ: 'Invesco QQQ Trust',
+  BND: 'Vanguard Total Bond',
+  GLD: 'SPDR Gold Shares',
+  VTI: 'Vanguard Total Stock',
+  TLT: 'iShares 20+ Yr Treasury',
+  IEF: 'iShares 7-10 Yr Treasury',
+  SHY: 'iShares 1-3 Yr Treasury',
+  DBC: 'Invesco DB Commodity',
+  XLE: 'Energy Select Sector',
+  TIP: 'iShares TIPS Bond ETF',
+  BIL: 'SPDR 1-3 Month T-Bill',
+  'BTC-USD': 'Bitcoin USD',
+  'ETH-USD': 'Ethereum USD',
+  'VEDL.NS': 'Vedanta Ltd.',
+  'TMPV.NS': 'Tata Motors PV Ltd.',
+  'TMCV.NS': 'Tata Motors CV Ltd.',
+  'RELIANCE.NS': 'Reliance Industries',
+  'TCS.NS': 'Tata Consultancy Services',
+  'INFY.NS': 'Infosys Ltd.',
+};
+
 function addAssetRow(ticker, weightPct) {
   const tbody = document.getElementById('asset-tbody');
-  
-  const existing = Array.from(tbody.querySelectorAll('.ticker-name')).map(el => el.textContent);
-  if (existing.includes(ticker)) return;
+  const sym = ticker.trim().toUpperCase();
 
+  const existing = Array.from(tbody.querySelectorAll('.ticker-name')).map(el => el.textContent.trim().toUpperCase());
+  if (existing.includes(sym)) return;
+
+  const knownName = TICKER_NAME_CACHE[sym] || '';
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><strong class="ticker-name ticker-name-badge">${ticker}</strong></td>
+    <td>
+      <div class="ticker-cell-wrap">
+        <strong class="ticker-name ticker-name-badge">${sym}</strong>
+        <span class="ticker-company-name" title="${knownName}">${knownName || 'Loading…'}</span>
+      </div>
+    </td>
     <td style="text-align: right;">
       <div class="weight-input-container">
         <input type="number" class="weight-input" min="0" max="100" step="any" value="${weightPct.toFixed(1)}">
@@ -470,6 +509,23 @@ function addAssetRow(ticker, weightPct) {
   });
 
   tbody.appendChild(tr);
+
+  // Resolve company name live from backend for any uncached ticker
+  if (!knownName) {
+    const nameEl = tr.querySelector('.ticker-company-name');
+    ApiClient.getTickerInfo(sym).then(info => {
+      if (!nameEl.isConnected) return;
+      if (info && info.name) {
+        TICKER_NAME_CACHE[sym] = info.name;
+        nameEl.textContent = info.name;
+        nameEl.title = info.name;
+      } else {
+        nameEl.textContent = 'Unknown ticker';
+        nameEl.title = 'Not found on Yahoo Finance (for Indian stocks, try .NS or .BO)';
+        nameEl.classList.add('is-unknown');
+      }
+    });
+  }
 }
 
 function updateWeightTotal() {
