@@ -683,6 +683,10 @@ class PortfolioAgent:
             N_eff = exp(−Σ pₖ ln(pₖ + ε))
         where pₖ = λₖ / Σλ from the eigenvalues of the correlation matrix.
         """
+        corr = np.asarray(corr, dtype=float)
+        corr = np.nan_to_num(corr, nan=0.0, posinf=1.0, neginf=-1.0)
+        corr = 0.5 * (corr + corr.T)
+        np.fill_diagonal(corr, 1.0)
         eigvals = np.linalg.eigvalsh(corr)
         eigvals = np.sort(np.maximum(eigvals, 1e-10))[::-1]
         p = eigvals / np.sum(eigvals)

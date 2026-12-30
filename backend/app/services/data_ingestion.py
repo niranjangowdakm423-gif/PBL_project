@@ -129,6 +129,11 @@ class MarketDataService:
                     f"(tolerance: {self.config.MAX_MISSING_TOLERANCE_PCT:.1%})"
                 )
                 excluded_tickers.append(ticker)
+            elif col_data.dropna().nunique() < 2 or col_data.dropna().pct_change().dropna().std() < 1e-12:
+                logger.warning(
+                    f"Excluding ticker {ticker}: constant/zero-variance price series"
+                )
+                excluded_tickers.append(ticker)
             else:
                 valid_columns.append(ticker)
 

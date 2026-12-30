@@ -596,6 +596,21 @@ async function executeOptimization() {
 function renderResults(data) {
   document.getElementById('results-section').classList.remove('hidden');
 
+  // Show warning banner if any tickers were dropped due to missing/delisted Yahoo Finance data
+  const excludedBanner = document.getElementById('excluded-tickers-alert');
+  const excluded = (data.metadata && Array.isArray(data.metadata.excluded_tickers))
+    ? data.metadata.excluded_tickers
+    : [];
+  if (excludedBanner) {
+    if (excluded.length > 0) {
+      excludedBanner.textContent = `Excluded ticker(s) with no Yahoo Finance data: ${excluded.join(', ')}. For Indian stocks, add .NS or .BO (e.g., VEDL.NS).`;
+      excludedBanner.classList.remove('hidden');
+    } else {
+      excludedBanner.textContent = '';
+      excludedBanner.classList.add('hidden');
+    }
+  }
+
   const curr = data.current_portfolio;
   const opt = data.max_sharpe_portfolio;
   const minVol = data.min_volatility_portfolio;
